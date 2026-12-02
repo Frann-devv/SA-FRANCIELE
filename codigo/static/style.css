@@ -193,27 +193,69 @@ select:focus {
 }
 
 /* =========================================
-   BOLETIM
+   BOLETIM E NOTAS
 ========================================= */
 
-.boletim .materia {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 13px 5px;
+.tabela-responsiva {
+    overflow-x: auto;
+}
+
+.boletim table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 500px;
+}
+
+.boletim th,
+.boletim td {
+    padding: 13px 10px;
+    text-align: center;
     border-bottom: 1px solid #e2e8f0;
 }
 
-.boletim .materia:last-child {
-    border-bottom: none;
+.boletim th {
+    background: #1e3a8a;
+    color: #ffffff;
 }
 
-.boletim .materia:hover {
-    background: #f8fafc;
+.boletim td.col-materia {
+    text-align: left;
+    font-weight: bold;
+    color: #1e293b;
 }
 
-.boletim .materia strong {
+.boletim td.col-notas {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.nota-badge {
+    background: #e0e7ff;
+    color: #1e3a8a;
+    font-weight: bold;
+    font-size: 13px;
+    padding: 4px 9px;
+    border-radius: 6px;
+}
+
+.sem-nota {
+    font-size: 13px;
+    color: #94a3b8;
+    font-style: italic;
+}
+
+.boletim .col-media strong {
     color: #15803d;
+}
+
+.boletim .col-media strong.media-baixa {
+    color: #dc2626;
+}
+
+.boletim tbody tr:hover {
+    background: #f8fafc;
 }
 
 /* =========================================

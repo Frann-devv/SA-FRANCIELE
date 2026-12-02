@@ -8,11 +8,12 @@
 </head>
 <body>
 
-    <header>
+       <header>
         <h1>Portal do Aluno</h1>
 
         {% if aluno %}
             <p>Olá, {{ aluno.nome }}!</p>
+            <a href="{{ url_for('listar_alunos_rota') }}">Gerenciar alunos</a>
             <a href="{{ url_for('sair') }}">Sair</a>
         {% endif %}
     </header>
@@ -33,15 +34,43 @@
             </section>
 
             <section class="boletim">
-                <h2>Meu boletim</h2>
+                <h2>Meu boletim e notas</h2>
 
                 {% if boletim %}
-                    {% for item in boletim %}
-                        <div class="materia">
-                            <span>{{ item.materia }}</span>
-                            <strong>{{ item.media }}</strong>
-                        </div>
-                    {% endfor %}
+                    <div class="tabela-responsiva">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Matéria</th>
+                                    <th>Notas</th>
+                                    <th>Média</th>
+                                    <th>Faltas</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in boletim %}
+                                    <tr>
+                                        <td class="col-materia">{{ item.materia }}</td>
+                                        <td class="col-notas">
+                                            {% if item.notas %}
+                                                {% for nota in item.notas %}
+                                                    <span class="nota-badge">{{ nota }}</span>
+                                                {% endfor %}
+                                            {% else %}
+                                                <span class="sem-nota">Sem notas</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="col-media">
+                                            <strong class="{{ 'media-baixa' if item.media_num is not none and item.media_num < 6 else '' }}">
+                                                {{ item.media }}
+                                            </strong>
+                                        </td>
+                                        <td>{{ item.faltas }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 {% else %}
                     <p>Nenhuma nota cadastrada.</p>
                 {% endif %}
@@ -116,7 +145,7 @@
                         <label for="novo_usuario">Usuário</label>
                         <input type="text" id="novo_usuario" name="novo_usuario" placeholder="Crie um usuário" required>
 
-                        <label for="nova_senha">Senha</label>
+                        <label for="nova_senha">Senha (apenas números)</label>
                         <input type="password" id="nova_senha" name="nova_senha" placeholder="Crie uma senha" required>
 
                         <label for="turma">Turma</label>

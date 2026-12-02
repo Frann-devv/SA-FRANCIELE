@@ -1,7 +1,7 @@
 {
     "ana": {
         "nome": "Ana Silva",
-        "senha": "1234",
+        "senha_hash": "scrypt:32768:8:1$qGUT37i7ZjYwI9rf$9727c7f7e8923da86a2bc02ae05601654e8b7f4b9c5b4bde17563d6c18f4076e877c86b38d219068c6ac23e97aa42a430f30f314ed99d98cb2ba1378dbf21268",
         "turma": "Turma A",
         "notas": {
             "Matemática": [
@@ -121,6 +121,83 @@
                 "L.Portuguesa",
                 "Biologia",
                 "Biologia"
+            ]
+        }
+    },
+    "fran": {
+        "nome": "Franciele Kobczinski",
+        "senha_hash": "scrypt:32768:8:1$GKzDytNo5ZOO68PQ$716e1faabfe17f67586da9d93cc7c8361a46762e5155a5d0831efeb4efe4e2e19d923f7058bc80deeebd9d70a1428a0ef6ecf57cfa10b4a33fbf4096e3debcaa",
+        "turma": "Turma B",
+        "notas": {
+            "Matemática": [],
+            "História": [],
+            "L.Portuguesa": [],
+            "L.E.Inglês": [],
+            "ED.Física": [],
+            "Biologia": [],
+            "Artes": [],
+            "L.E.Espanhol": [],
+            "Filosofia": [],
+            "Física": [],
+            "Geografia": [],
+            "Química": [],
+            "Sociologia": []
+        },
+        "faltas": {
+            "Matemática": 0,
+            "História": 0,
+            "L.Portuguesa": 0,
+            "L.E.Inglês": 0,
+            "ED.Física": 0,
+            "Biologia": 0,
+            "Artes": 0,
+            "L.E.Espanhol": 0,
+            "Filosofia": 0,
+            "Física": 0,
+            "Geografia": 0,
+            "Química": 0,
+            "Sociologia": 0
+        },
+        "quadro_horarios": {
+            "Segunda-Feira": [
+                "L.Portuguesa",
+                "L.Portuguesa",
+                "Física",
+                "Química",
+                "Artes",
+                "Filosofia"
+            ],
+            "Terça-Feira": [
+                "Matemática",
+                "Matemática",
+                "Biologia",
+                "História",
+                "Geografia",
+                "ED.Física"
+            ],
+            "Quarta-Feira": [
+                "L.E.Inglês",
+                "Sociologia",
+                "Matemática",
+                "Química",
+                "Biologia",
+                "História"
+            ],
+            "Quinta-Feira": [
+                "Geografia",
+                "Física",
+                "L.E.Espanhol",
+                "L.Portuguesa",
+                "ED.Física",
+                "Sociologia"
+            ],
+            "Sexta-Feira": [
+                "Filosofia",
+                "Artes",
+                "Matemática",
+                "L.Portuguesa",
+                "Física",
+                "Geografia"
             ]
         }
     }
