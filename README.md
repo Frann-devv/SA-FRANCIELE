@@ -1,120 +1,139 @@
-# Da Ideia ao Código: Construção de Aplicações Funcionais
+# 🎓 Portal do Aluno — Sistema de Gestão Escolar
 
-**Curso:** Técnico em Desenvolvimento de Sistemas  
-**Unidade curricular:** Programação de Aplicativos  
-**Situação de Aprendizagem (SA) nº 1**  
-**Material comum às turmas da manhã e da tarde**
+Aplicação web desenvolvida em **Python (Flask)** e **SQLite** para gerenciamento de alunos, consulta de boletins escolares, controle de faltas e visualização de quadro de horários por turma.
 
-## Seu primeiro desafio como desenvolvedor
+---
 
-> Imagine que você acabou de entrar para a equipe de uma empresa de tecnologia.
-> A empresa atende clientes de diferentes setores, e cada cliente deseja
-> automatizar um processo ou resolver um problema.
->
-> Seu papel é **escolher um desses clientes, entender sua necessidade e construir,
-> etapa por etapa, um aplicativo funcional**.
-> Você não precisa ter um projeto pronto: vamos começar pelo código, aprender a
-> criar a interface e depois integrar um banco de dados.
+## 🛠️ Tecnologias
 
-**Escolha somente um projeto entre as dez opções previstas na SA:**
+* **Python 3** + **Flask** — back-end e rotas da aplicação
+* **SQLite** (módulo `sqlite3`) — banco de dados com persistência em arquivo
+* **Werkzeug Security** — criptografia (hash) de senhas
+* **HTML5 + CSS3** — interface do usuário
 
-1. Delivery de comida
-2. Aplicativo de transporte
-3. Loja de departamentos
-4. Streaming de vídeo
-5. Gerenciamento de estoque
-6. Hospital
-7. Escola
-8. Empresa de Recursos Humanos (RH)
-9. Oficina mecânica
-10. Fábrica de chocolate
+---
 
-Cada projeto tem particularidades. Pense no que o usuário desse sistema precisa
-fazer, qual informação será recebida e qual resultado o aplicativo deve produzir.
+## 📋 Funcionalidades
 
-Leia a **[Situação de Aprendizagem integral](documentos/SA_INTEGRAL.md)**.
-O texto institucional está reproduzido nessa página, separado das orientações do professor.
+* **Autenticação e Cadastro:** Sistema de login com senhas criptografadas (`Werkzeug Security`) e auto-cadastro de novos alunos com validação de dados.
+* **Boletim Escolar:** Cálculo automático de médias por matéria, listagem de notas individuais e contagem de faltas por disciplina e no total.
+* **Quadro de Horários:** Exibição dinâmica da grade semanal de aulas de acordo com a turma vinculada ao aluno (**Turma A** ou **Turma B**).
+* **CRUD Completo de Alunos:** Listagem com barra de busca (por nome ou usuário), cadastro, edição de perfil/senha e exclusão de registros (com remoção em cascata de notas e faltas).
+* **Inspeção de Esquema:** Leitura dinâmica da estrutura das tabelas e chaves primárias diretamente do banco SQLite.
 
-## Como o projeto será desenvolvido?
+---
 
-| Etapa | Foco | Resultado a demonstrar |
-| --- | --- | --- |
-| **Bloco 2 — Entrega 1** | Código Python | Uma funcionalidade inicial executável; código-fonte organizado e comentado; testes e explicação da solução. |
-| **Etapa de interface** | HTML, CSS e interação | Interface funcional relacionada ao projeto escolhido. |
-| **Etapa de banco de dados** | Modelo relacional e SQL | Estrutura do banco e operações de cadastro, consulta, atualização e exclusão, conforme os requisitos. |
-| **Etapa integradora** | Aplicação completa | Código, interface e banco integrados; documentação técnica e apresentação. |
+## 🗂️ Estrutura de Pastas Esperada
 
-**Na avaliação prática B2 será cobrado o código Python, não o HTML/CSS nem o banco de dados.**
-As etapas seguintes serão orientadas ao longo das aulas. As datas, critérios
-específicos e instrumentos de avaliação serão comunicados pelo professor.
-
-### O que observar na Entrega 1 (B2)?
-
-- Uma funcionalidade inicial adequada ao problema escolhido.
-- Organização do código, nomes claros e comentários úteis.
-- Aplicação de funções, classes ou módulos, quando apropriado ao problema.
-- Execução e capacidade de explicar o que o programa faz.
-- Testes e verificação de entradas inválidas, quando aplicável.
-
-Esses itens sintetizam as capacidades do bloco; **não substituem o enunciado
-nem os critérios de avaliação comunicados em aula**.
-
-## Estrutura do repositório
+O código localiza automaticamente os diretórios do banco de dados e da interface. Para que o sistema funcione corretamente, organize os arquivos da seguinte forma:
 
 ```text
-.
-├── README.md
-├── documentos/
-│   └── SA_INTEGRAL.md
-├── codigo/
-│   └── app.py
-├── interface/
-│   ├── index.html
-│   ├── style.css
-│   └── script.js
+projeto_portal_aluno/
+│
+├── app.py                     # Arquivo principal da aplicação Flask
+│
 ├── banco_de_dados/
-│   ├── estrutura.sql
-│   └── crud.sql
-└── .gitignore
+│   ├── estrutura.sql          # Script SQL de criação das tabelas (alunos, notas, faltas)
+│   ├── crud.sql               # Comandos SQL de cadastro, consulta, edição e exclusão
+│   └── portal_aluno.db        # Gerado automaticamente na primeira execução
+│
+└── interface/                 # (Ou 'templates/' e 'static/')
+    ├── index.html             # Tela de login, cadastro e painel principal do aluno
+    ├── alunos.html            # Tela de listagem e gerenciamento (CRUD)
+    ├── editar_aluno.html      # Formulário de edição de aluno
+    └── style.css              # Folha de estilos da aplicação
 ```
 
-**Todos os arquivos de código, interface e banco estão vazios propositalmente.**
-Você desenvolverá seu próprio projeto. Não existe solução pronta nesse repositório.
+---
 
-- **`codigo/app.py`**: seu código Python.
-- **`interface/`**: estrutura, estilo e comportamentos da interface.
-- **`banco_de_dados/`**: definição das tabelas e comandos SQL do seu sistema.
-- **`documentos/SA_INTEGRAL.md`**: enunciado e capacidades institucionais da SA.
+## 🗄️ Banco de Dados
 
-A estrutura é um ponto de partida; o professor orientará possíveis ajustes.
+O banco é um arquivo SQLite (`portal_aluno.db`) criado automaticamente na primeira execução a partir do script `banco_de_dados/estrutura.sql`.
 
-## Como registrar e entregar seu trabalho
+| Tabela   | Descrição                                              |
+|----------|--------------------------------------------------------|
+| `alunos` | Dados de cadastro, usuário, senha (hash) e turma       |
+| `notas`  | Notas de cada aluno por disciplina                     |
+| `faltas` | Faltas de cada aluno por disciplina                    |
 
-1. Leia a SA e selecione seu projeto.
-2. No repositório-base, clique em **Use this template → Create a new repository**.
-3. Crie **um repositório privado na sua própria conta**, com nome identificável para a disciplina.
-4. Clone seu repositório individual no computador e trabalhe nos arquivos da etapa atual.
-5. Faça `commit` e `push` no **seu próprio repositório**, registrando sua evolução.
-6. Compartilhe o link com o professor e, se solicitado, convide-o como colaborador para acesso ao repositório privado.
-7. Apresente a funcionalidade em execução e explique suas decisões técnicas.
+* Todas as tabelas possuem **chave primária**.
+* `notas` e `faltas` são vinculadas ao aluno por **chave estrangeira**; ao excluir um aluno, seus registros nessas tabelas também são removidos (**exclusão em cascata**).
+* Os dados **persistem** após reiniciar a aplicação.
 
-> **Atenção:** não envie suas entregas à `main` do repositório-base do professor.
-> Cada aluno terá histórico próprio, e os trabalhos não serão misturados.
-> Em repositórios privados de contas pessoais, convidar alguém como colaborador
-> também lhe concede permissão de escrita nesse repositório individual.
+---
 
-### Exemplos de mensagens de commit
+## ⚙️ Instalação e Execução
 
-- `docs: registra escolha do contexto`
-- `feat: inicia primeira funcionalidade`
-- `refactor: organiza funções e comentários`
-- `test: verifica comportamento com entrada inválida`
+### Pré-requisitos
 
-## Conduta e cuidados
+* Python 3.8 ou superior
+* `pip` instalado
 
-Desenvolva suas próprias soluções, teste o que escrever e esteja preparado para
-explicar o código. Use dados fictícios e **não publique senhas, credenciais,
-chaves de API nem dados pessoais reais**.
+### Passo a passo
 
-**Documento de referência:** [Situação de Aprendizagem nº 1 — Da Ideia ao Código](documentos/SA_INTEGRAL.md).
-##Franciele, vespertino, escola
+1. **Acesse a pasta do projeto:**
+
+   ```bash
+   cd projeto_portal_aluno
+   ```
+
+2. **(Opcional) Crie e ative um ambiente virtual:**
+
+   ```bash
+   python -m venv venv
+
+   # Windows
+   venv\Scripts\activate
+
+   # Linux / macOS
+   source venv/bin/activate
+   ```
+
+3. **Instale as dependências:**
+
+   ```bash
+   pip install flask
+   ```
+
+   > O `Werkzeug` é instalado automaticamente junto com o Flask.
+
+4. **Execute a aplicação:**
+
+   ```bash
+   python app.py
+   ```
+
+5. **Abra no navegador:**
+
+   ```
+   http://127.0.0.1:5000
+   ```
+
+Na primeira execução, o arquivo `portal_aluno.db` será gerado dentro de `banco_de_dados/`.
+
+---
+
+## 🚀 Como Usar
+
+1. Na tela inicial, **cadastre-se** como novo aluno (informando nome, usuário, senha e turma) ou faça **login** com uma conta existente.
+2. No painel do aluno, consulte o **boletim** (notas, médias e faltas) e o **quadro de horários** da sua turma.
+3. Na tela de **alunos**, pesquise por nome ou usuário, edite perfis/senhas ou exclua registros.
+
+---
+
+## 🔒 Segurança
+
+* Senhas nunca são armazenadas em texto puro: utilizam `generate_password_hash` e `check_password_hash` do Werkzeug.
+* Consultas ao banco utilizam parâmetros (`?`) para evitar **SQL Injection**.
+
+---
+
+## 👥 Autores
+
+Projeto acadêmico desenvolvido em grupo.
+
+---
+
+## 📄 Licença
+
+Uso educacional.
