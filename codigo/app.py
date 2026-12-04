@@ -1,4 +1,6 @@
 import os
+import re
+import time
 import sqlite3
 from flask import (
     Flask, render_template, request, redirect, url_for,
@@ -7,7 +9,6 @@ from flask import (
 from werkzeug.security import generate_password_hash, check_password_hash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-# Pasta banco_de_dados (ao lado do app.py ou um nível acima) com estrutura.sql e crud.sql
 CANDIDATAS_BANCO = [
     os.path.join(BASE_DIR, "banco_de_dados"),
     os.path.abspath(os.path.join(BASE_DIR, "..", "banco_de_dados")),
@@ -20,25 +21,21 @@ PASTA_BANCO = next(
 ARQUIVO_ESTRUTURA = os.path.join(PASTA_BANCO, "estrutura.sql")
 ARQUIVO_BANCO = os.path.join(PASTA_BANCO, "portal_aluno.db")
 
-# Procura o index.html em 'interface' (ao lado do app.py ou um nível acima) ou em 'templates'
 CANDIDATAS_TEMPLATE = [
     os.path.join(BASE_DIR, "interface"),
     os.path.abspath(os.path.join(BASE_DIR, "..", "interface")),
     os.path.join(BASE_DIR, "templates"),
 ]
-
 TEMPLATE_DIR = next(
     (pasta for pasta in CANDIDATAS_TEMPLATE
      if os.path.exists(os.path.join(pasta, "index.html"))),
     CANDIDATAS_TEMPLATE[-1],
 )
 
-# Procura o style.css em 'static' ou na própria pasta do template ('interface')
 CANDIDATAS_STATIC = [
     os.path.join(BASE_DIR, "static"),
     TEMPLATE_DIR,
 ]
-
 STATIC_DIR = next(
     (pasta for pasta in CANDIDATAS_STATIC
      if os.path.exists(os.path.join(pasta, "style.css"))),
@@ -46,8 +43,12 @@ STATIC_DIR = next(
 )
 
 app = Flask(__name__, template_folder=TEMPLATE_DIR, static_folder=STATIC_DIR)
-app.secret_key = "chave-secreta-portal-aluno"
-
+# Chave secreta forte e configurações de segurança de sessão
+app.secret_key = os.environ.get("SECRET_KEY", os.urandom(24))
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
 
 # =========================================
 # DADOS BASE
@@ -76,7 +77,6 @@ turmas = {
     },
 }
 
-# Aluno de exemplo, inserido só na primeira vez (banco vazio)
 ALUNO_INICIAL = {
     "login": "ana",
     "nome": "Ana Silva",
@@ -112,10 +112,10 @@ ALUNO_INICIAL = {
 class Aluno:
     def __init__(self, nome, senha, turma, notas, faltas, quadro_horarios,
                  id=None, login=None):
-        self.id = id              # PK da tabela alunos
+        self.id = id
         self.login = login
         self.nome = nome
-        self.senha = senha        # hash da senha
+        self.senha = senha
         self.turma = turma
         self.notas = notas
         self.faltas = faltas
@@ -157,10 +157,34 @@ def fechar_db(_erro):
 
 
 def inicializar_banco():
-    """Executa banco_de_dados/estrutura.sql (cria as tabelas se não existirem) e insere o aluno de exemplo no primeiro uso."""
     db = get_db()
-    with open(ARQUIVO_ESTRUTURA, "r", encoding="utf-8") as arquivo:
-        db.executescript(arquivo.read())
+    if os.path.exists(ARQUIVO_ESTRUTURA):
+        with open(ARQUIVO_ESTRUTURA, "r", encoding="utf-8") as arquivo:
+            db.executescript(arquivo.read())
+    else:
+        db.executescript("""
+            CREATE TABLE IF NOT EXISTS alunos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                login TEXT UNIQUE NOT NULL,
+                nome TEXT NOT NULL,
+                senha TEXT NOT NULL,
+                turma TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS notas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                aluno_id INTEGER NOT NULL,
+                materia TEXT NOT NULL,
+                valor REAL NOT NULL,
+                FOREIGN KEY (aluno_id) REFERENCES alunos(id) ON DELETE CASCADE
+            );
+            CREATE TABLE IF NOT EXISTS faltas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                aluno_id INTEGER NOT NULL,
+                materia TEXT NOT NULL,
+                quantidade INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY (aluno_id) REFERENCES alunos(id) ON DELETE CASCADE
+            );
+        """)
     total = db.execute("SELECT COUNT(*) FROM alunos").fetchone()[0]
     if total == 0:
         criar_aluno(
@@ -168,8 +192,6 @@ def inicializar_banco():
             ALUNO_INICIAL["turma"], ALUNO_INICIAL["notas"], ALUNO_INICIAL["faltas"],
         )
 
-
-# ---------- CREATE ----------
 
 def criar_aluno(login, nome, senha, turma, notas=None, faltas=None):
     db = get_db()
@@ -195,8 +217,6 @@ def criar_aluno(login, nome, senha, turma, notas=None, faltas=None):
     db.commit()
     return aluno_id
 
-
-# ---------- READ ----------
 
 def montar_aluno(linha):
     db = get_db()
@@ -248,7 +268,6 @@ def listar_alunos(busca=""):
 
 
 def obter_esquema():
-    """Lê do próprio SQLite as tabelas, colunas e quais fazem parte da PK."""
     db = get_db()
     tabelas = db.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
@@ -261,8 +280,6 @@ def obter_esquema():
         ]
     return esquema
 
-
-# ---------- UPDATE ----------
 
 def atualizar_aluno(aluno_id, nome, turma, nova_senha=""):
     db = get_db()
@@ -279,19 +296,21 @@ def atualizar_aluno(aluno_id, nome, turma, nova_senha=""):
     db.commit()
 
 
-# ---------- DELETE ----------
-
 def excluir_aluno(aluno_id):
     db = get_db()
-    db.execute("DELETE FROM alunos WHERE id = ?", (aluno_id,))  # notas/faltas saem em cascata
+    db.execute("DELETE FROM alunos WHERE id = ?", (aluno_id,))
     db.commit()
 
 
-# ---------- VALIDAÇÕES ----------
+# =========================================
+# VALIDAÇÕES E SEGURANÇA
+# =========================================
 
 def validar_nome_turma(nome, turma):
     if not nome:
         return "O nome não pode ficar em branco."
+    if not re.fullmatch(r"[A-Za-zÀ-ÖØ-öø-ÿ\s]+", nome):
+        return "O nome completo deve conter apenas letras (sem números ou símbolos)."
     if turma not in turmas:
         return "Turma inválida."
     return None
@@ -301,12 +320,12 @@ def validar_cadastro(nome, login, senha, turma):
     erro = validar_nome_turma(nome, turma)
     if erro:
         return erro
-    if not login or " " in login:
-        return "Usuário inválido ou contém espaços."
+    if not login or not re.fullmatch(r"[a-zA-ZÀ-ÖØ-öø-ÿ]+", login):
+        return "O nome de usuário deve conter somente letras, sem números ou espaços (ex: maria)."
     if get_db().execute("SELECT 1 FROM alunos WHERE login = ?", (login,)).fetchone():
         return "Este usuário já está cadastrado!"
-    if not senha.isdigit():
-        return "A senha deve conter apenas números."
+    if not senha or not re.fullmatch(r"\d{4,}", senha):
+        return "A senha deve conter somente números com no mínimo 4 dígitos (ex: 1234)."
     return None
 
 
@@ -334,14 +353,30 @@ def index():
 
         if acao == "login":
             aba_ativa = "login"
-            login_usuario = request.form.get("usuario", "").strip().lower()
-            senha = request.form.get("senha", "").strip()
-            aluno = buscar_aluno_por_login(login_usuario)
+            agora = time.time()
+            bloqueado_ate = session.get("bloqueado_ate", 0)
 
-            if aluno and check_password_hash(aluno.senha, senha):
-                session["usuario"] = login_usuario
-                return redirect(url_for("index"))
-            erro = "Usuário ou senha incorretos!"
+            if agora < bloqueado_ate:
+                restante = int(bloqueado_ate - agora)
+                erro = f"Muitas tentativas incorretas. Aguarde {restante}s para tentar novamente."
+            else:
+                login_usuario = request.form.get("usuario", "").strip().lower()
+                senha = request.form.get("senha", "").strip()
+                aluno = buscar_aluno_por_login(login_usuario)
+
+                if aluno and check_password_hash(aluno.senha, senha):
+                    session.clear()
+                    session["usuario"] = login_usuario
+                    return redirect(url_for("index"))
+                else:
+                    tentativas = session.get("tentativas_login", 0) + 1
+                    session["tentativas_login"] = tentativas
+                    if tentativas >= 5:
+                        session["bloqueado_ate"] = agora + 300  # 5 minutos
+                        session["tentativas_login"] = 0
+                        erro = "Conta bloqueada por 5 minutos devido a 5 tentativas falhas."
+                    else:
+                        erro = f"Usuário ou senha incorretos! (Tentativa {tentativas} de 5)"
 
         elif acao == "cadastro":
             aba_ativa = "cadastro"
@@ -354,6 +389,27 @@ def index():
             if not erro:
                 criar_aluno(login, nome_completo, senha, turma_selecionada)
                 sucesso = f"Aluno '{nome_completo}' cadastrado! Agora faça login com '{login}'."
+                aba_ativa = "login"
+
+        elif acao == "recuperar":
+            aba_ativa = "recuperar"
+            login_rec = request.form.get("rec_usuario", "").strip().lower()
+            nome_rec = request.form.get("rec_nome", "").strip().lower()
+            nova_senha = request.form.get("rec_nova_senha", "").strip()
+            confirmar_senha = request.form.get("rec_confirmar_senha", "").strip()
+
+            aluno_rec = buscar_aluno_por_login(login_rec)
+            if not aluno_rec or aluno_rec.nome.strip().lower() != nome_rec:
+                erro = "Usuário ou nome completo não conferem com nossos registros."
+            elif not nova_senha or not re.fullmatch(r"\d{4,}", nova_senha):
+                erro = "A nova senha deve conter somente números (mínimo 4 dígitos)."
+            elif nova_senha != confirmar_senha:
+                erro = "A confirmação de senha não confere."
+            else:
+                atualizar_aluno(aluno_rec.id, aluno_rec.nome, aluno_rec.turma, nova_senha)
+                session.pop("tentativas_login", None)
+                session.pop("bloqueado_ate", None)
+                sucesso = "Senha redefinida com sucesso! Faça login com sua nova senha."
                 aba_ativa = "login"
 
     aluno = obter_aluno_logado()
@@ -390,11 +446,11 @@ def index():
 
 @app.route("/sair")
 def sair():
-    session.pop("usuario", None)
+    session.clear()
     return redirect(url_for("index"))
 
 
-# ---------- CRUD DE ALUNOS (exige login) ----------
+# ---------- CRUD DE ALUNOS ----------
 
 @app.route("/alunos")
 def listar_alunos_rota():
@@ -448,8 +504,8 @@ def editar_aluno(aluno_id):
         nova_senha = request.form.get("senha", "").strip()
 
         erro = validar_nome_turma(nome, turma)
-        if not erro and nova_senha and not nova_senha.isdigit():
-            erro = "A senha deve conter apenas números."
+        if not erro and nova_senha and not re.fullmatch(r"\d{4,}", nova_senha):
+            erro = "A senha deve conter apenas números (mínimo 4 dígitos)."
 
         if erro:
             flash(erro, "erro")
@@ -478,7 +534,7 @@ def excluir_aluno_rota(aluno_id):
 
     excluir_aluno(aluno_id)
     if alvo.id == logado.id:
-        session.pop("usuario", None)
+        session.clear()
         return redirect(url_for("index"))
 
     flash(f"Aluno '{alvo.nome}' excluído.", "sucesso")
